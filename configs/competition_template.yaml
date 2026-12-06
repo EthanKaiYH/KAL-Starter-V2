@@ -1,0 +1,91 @@
+# ==============================================================================
+# KAL V2.0 Competition Configuration Template
+# 唯一需要按新赛题修改的元配置文件
+# ==============================================================================
+
+competition:
+  name: "My Kaggle Competition"
+  slug: "my-kaggle-competition"
+  task_type: "binary"                  # binary | regression | multiclass
+  description: "Tabular competition using KAL V2.0 standardized pipeline."
+
+data:
+  train_path: "data/train.csv"
+  test_path: "data/test.csv"
+  sample_submission_path: "data/sample_submission.csv"
+  id_column: "id"
+  target_column: "target"
+  label_map: {}                        # e.g. {"No": 0, "Yes": 1}; leave empty if already 0/1
+  drop_columns: []                     # Additional columns to drop besides id & target
+  expected_sha256:                     # Optional SHA-256 checksums for data integrity
+    train: ""
+    test: ""
+    sample_submission: ""
+
+cv:
+  splitter: "StratifiedKFold"          # StratifiedKFold | KFold
+  n_splits: 5
+  shuffle: true
+  random_state: 42
+
+metrics:
+  primary: "roc_auc"                   # roc_auc | log_loss | rmse
+  primary_direction: "higher_is_better"
+  calibration:
+    - "brier_score"
+    - "log_loss"
+
+bootstrap:
+  method: "stratified"
+  n_iterations: 2000
+  random_state: 42
+  confidence_level: 0.95
+
+models:
+  enabled:
+    - "lgb"
+    - "cat"
+    - "xgb"
+    - "lr"
+    - "mlp"
+  lgb_params:
+    random_state: 42
+    n_jobs: -1
+    verbose: -1
+  cat_params:
+    iterations: 1500
+    learning_rate: 0.05
+    depth: 6
+    random_seed: 42
+    verbose: 0
+  xgb_params:
+    n_estimators: 1500
+    learning_rate: 0.05
+    max_depth: 6
+    random_state: 42
+    n_jobs: -1
+    eval_metric: "auc"
+  lr_params:
+    max_iter: 1000
+    C: 1.0
+    random_state: 42
+  mlp_params:
+    hidden_dims: [256, 256]
+    epochs: 15
+    batch_size: 1024
+    lr: 0.001
+    random_state: 42
+
+s2_ablation:
+  stable_if:
+    oof_delta_gt: 0.0
+    min_folds_improved: 4
+    paired_ci95_lower_gt: 0.0
+  noise_control_seeds: [101, 202, 303]
+
+paths:
+  cache_dir: "cache"
+  oof_dir: "oof_preds"
+  test_preds_dir: "test_preds"
+  reports_dir: "reports"
+  submission_path: "submission_v2_final.csv"

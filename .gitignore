@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.parquet
+*.csv
+*.zip
+*.log
+*.png
+*.pkl
+*.joblib
+.env
+*.key
+*.pem
+.venv/
+venv/
+catboost_info/
