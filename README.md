@@ -1,33 +1,85 @@
-# KAL-Starter-V2: 标准化 Kaggle 竞赛脚手架
+# KAL-Starter-V2 — 标准化 Kaggle 表格竞赛脚手架
 
-基于 `KAL-V2.0` 实战闭环沉淀的通用表格竞赛脚手架，支持一键初始化新比赛、协议冻结、折内防泄露预处理、阴性对照特征消融、异构模型族 SLSQP 非负融合与 5 道终审关卡。
+基于 **KAL V2.0** 实战闭环沉淀的通用 Kaggle 表格竞赛脚手架，支持一键初始化新赛题、协议冻结、折内防泄露预处理、阴性对照特征消融、异构模型族 SLSQP 非负融合与五道提交终审关卡。
 
-## 一键初始化新比赛
+---
 
-```powershell
-python new_competition.py --dir F:\code\my-new-comp --slug my-new-comp --name "My New Comp" --id-col id --target-col target
+## 1. 项目定位与实战基准（KAL V2.0 验证）
+
+本脚手架抽离自 `playground-series-s6e12` 实战闭环：
+- **端到端耗时与算力**：全流程约 **3 小时**（脚本累计壁钟 ~24.6 分钟），全程在本地单卡（RTX 4060 8GB）+ 16 核 CPU 执行，**云端 0 CU / \$0**。
+- **实战成绩**：OOF ROC-AUC **`0.836148`**（较 S0 基线 `+0.001395`，2,000 次分层配对 Bootstrap $p < 0.0005$），Public LB **`0.83740`**。
+
+---
+
+## 2. 仓库目录结构
+
+```text
+KAL-Starter-V2/
+├── README.md                          # 标准化参赛 SOP（本手册）
+├── requirements-lock.txt              # 核心依赖版本锁定
+├── new_competition.py                 # 新比赛一键初始化脚本
+├── configs/
+│   └── competition_template.yaml      # 比赛元配置模板（唯一需按新赛题修改的文件）
+├── templates/
+│   ├── cost_ledger_template.md        # 全阶段耗时与算力成本对账模板
+│   └── final_report_template.md       # 结项报告标准结构模板
+└── src/
+    ├── __init__.py
+    ├── utils_io.py                    # 数据读取、SHA-256 校验、CV 划分、折叠对齐硬校验、Bootstrap
+    ├── s0_baseline.py                 # S0：协议冻结 + 折内预处理 + LightGBM 锚点 + Bootstrap CI
+    ├── s2_ablation.py                 # S2：特征消融 + 行内打乱纯噪声阴性对照 + 保留判据
+    ├── s3_ensemble_calibration.py     # S3：异构模型族训练 + SLSQP 非负加权 + 校准对比
+    └── s4_significance_finalize.py    # S4：2,000 次分层配对 Bootstrap + G1–G5 提交终审关卡
 ```
 
-## 标准化参赛 SOP（S0 → S4）
+---
 
-1. **修改配置**：仅需编辑 `configs/<slug>.yaml` 中的数据路径、列名与模型参数。
-2. **S0 基线冻结**：
+## 3. 开新赛标准五步快速上手（Quickstart SOP）
+
+1. **一键初始化新赛项目**：
    ```powershell
-   python -m src.s0_baseline --config configs/<slug>.yaml
+   python new_competition.py --dir F:\code\<comp_slug> --slug <comp_slug> --name "<Competition Name>" --id-col id --target-col target
    ```
-   - 验收红线：生成 `oof_preds/oof_s0_baseline.parquet`、`reports/reliability_s0.png` 与 2000 次分层 Bootstrap CI。
-3. **S2 特征消融与阴性对照**：
+2. **修改配置文件**：编辑 `F:\code\<comp_slug>\configs\<comp_slug>.yaml`，填写数据路径、Metric、`id_column` / `target_column`、CV 策略，并将 `paths.cache_dir` 指向独立缓存目录（如 `F:\dshcache\<comp_slug>`）。
+3. **运行 S0 冻结协议与基线锚点**：
    ```powershell
-   python -m src.s2_ablation --config configs/<slug>.yaml [--features-module src.my_features]
+   python -m src.s0_baseline --config configs/<comp_slug>.yaml
    ```
-   - 验收红线：必须跑通纯噪声阴性对照；仅当候选特征同时满足 `oof_delta_gt`、`min_folds_improved` 与 `paired_ci95_lower_gt` 时才保留。
-4. **S3 异构融合与校准**：
+4. **完成 S1 零算力特征推导并运行 S2 严格消融 + 阴性对照**：
    ```powershell
-   python -m src.s3_ensemble_calibration --config configs/<slug>.yaml
+   python -m src.s2_ablation --config configs/<comp_slug>.yaml [--features-module src.my_features]
    ```
-   - 验收红线：严禁无脑等权平均，必须对比 `simple_mean` 与 `SLSQP` 非负加权，并检验 Raw / Platt / Isotonic 校准效果。
-5. **S4 显著性检验与 5 道终审关卡**：
+5. **运行 S3 异构融合与校准诊断 → S4 显著性检验与终审提交**：
    ```powershell
-   python -m src.s4_significance_finalize --config configs/<slug>.yaml
+   python -m src.s3_ensemble_calibration --config configs/<comp_slug>.yaml
+   python -m src.s4_significance_finalize --config configs/<comp_slug>.yaml
    ```
-   - 验收红线：2000 次分层配对 Bootstrap 显著，且最终提交通过全部 5 道关卡（非空、行列匹配、ID 对齐、无 NaN/Inf、概率在 `[0, 1]`）。
+
+---
+
+## 4. S0 → S4 阶段验收红线与防泄露契约
+
+- **S0（协议冻结与基线锚点）**：
+  - 原始数据支持 SHA-256 锁定校验；
+  - 严格执行折内 `fit` 预处理（类别 `OrdinalEncoder` + 数值训练折中位数填充）；
+  - `verify_fold_alignment` 强制校验 OOF 样本顺序、主键与 `fold_id` 对齐。
+- **S1（零算力特征推导）**：
+  - 0 训练 / 0 GPU 纯文本特征推导，明确每个特征的折内防泄露契约。
+- **S2（特征消融与阴性对照）**：
+  - 自动运行行内随机打乱纯噪声阴性对照，建立噪声基准区间；
+  - 保留特征硬判据：$\Delta\text{OOF} > 0$、改善折数 $\ge \lceil 0.8K \rceil$（5 折中至少 4 折）、配对 Bootstrap CI95 下界 $> 0$。
+- **S3（异构融合与校准诊断）**：
+  - 覆盖异构模型族（LightGBM / CatBoost / XGBoost / LogisticRegression / MLP）；
+  - 使用折内 **SLSQP 非负加权**（禁用无脑等权平均），并对比 Raw / Platt / Isotonic 概率校准效果。
+- **S4（显著性检验与 G1–G5 提交终审）**：
+  - `B=2000` 分层配对 Bootstrap 显著性检验（要求 `CI95 Lower > 0` 且单侧 $p < 0.05$）；
+  - **G1–G5 五道提交终审关卡**：文件非空（G1）、行列与 Schema 匹配 `sample_submission.csv`（G2）、主键严格对齐（G3）、无 NaN/Inf（G4）、概率值域严格位于 `[0, 1]`（G5）。
+
+---
+
+## 5. 工程与多 Agent 协作纪律
+
+- **目录隔离规范**：中间产物、缓存 OOF、测试日志统一写入 `F:\dshcache\<comp_slug>\`，备份统一写入 `F:\dshbackup\`；项目主目录仅保留干净代码与定稿报告。
+- **零付费云端 API 禁令**：全流程仅使用本地 Python 环境与本地 CPU/GPU，严禁调用外部付费云端 API（0 CU / 0 次调用）。
+- **新赛启动握手三要素**：启动新赛前需明确（1）比赛 Slug 与主指标、（2）数据字段与防泄露切折依据、（3）执行层与缓存/项目路径。
