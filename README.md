@@ -1,5 +1,7 @@
 # KAL-Starter-V2 — 标准化 Kaggle 表格竞赛脚手架
 
+> **A standardized, leakage-free Kaggle tabular competition starter framework.** Built from the **KAL V2.0** multi-agent workflow, featuring one-command project scaffolding, SHA-256 protocol freezing, out-of-fold preprocessing, negative-control feature ablation, SLSQP non-negative heterogeneous ensembling, and G1–G5 submission gates.
+
 基于 **KAL V2.0** 实战闭环沉淀的通用 Kaggle 表格竞赛脚手架，支持一键初始化新赛题、协议冻结、折内防泄露预处理、阴性对照特征消融、异构模型族 SLSQP 非负融合与五道提交终审关卡。
 
 ---
@@ -17,6 +19,9 @@
 ```text
 KAL-Starter-V2/
 ├── README.md                          # 标准化参赛 SOP（本手册）
+├── LICENSE                            # MIT 开源许可证
+├── .env.example                       # 环境变量与路径配置模板（脱敏）
+├── .gitignore                         # 敏感凭据、数据集与模型权重忽略规则
 ├── requirements-lock.txt              # 核心依赖版本锁定
 ├── new_competition.py                 # 新比赛一键初始化脚本
 ├── configs/
@@ -37,23 +42,24 @@ KAL-Starter-V2/
 
 ## 3. 开新赛标准五步快速上手（Quickstart SOP）
 
-1. **一键初始化新赛项目**：
+1. **安装依赖并一键初始化新赛项目**：
    ```bash
+   pip install -r requirements-lock.txt
    python new_competition.py --dir /path/to/workspace/<comp_slug> --slug <comp_slug> --name "<Competition Name>" --id-col id --target-col target
    ```
 2. **环境与配置文件准备**：
    - 如需使用 Kaggle CLI 下载数据，可复制 `.env.example` 为 `.env` 并填入个人凭据（切勿提交真实 `.env` 或 `kaggle.json`）。
    - 编辑 `/path/to/workspace/<comp_slug>/configs/<comp_slug>.yaml`，填写数据路径、Metric、`id_column` / `target_column`、CV 策略，并将 `paths.cache_dir` 指向独立缓存目录（如 `/path/to/cache/<comp_slug>`）。
 3. **运行 S0 冻结协议与基线锚点**：
-   ```powershell
+   ```bash
    python -m src.s0_baseline --config configs/<comp_slug>.yaml
    ```
 4. **完成 S1 零算力特征推导并运行 S2 严格消融 + 阴性对照**：
-   ```powershell
+   ```bash
    python -m src.s2_ablation --config configs/<comp_slug>.yaml [--features-module src.my_features]
    ```
 5. **运行 S3 异构融合与校准诊断 → S4 显著性检验与终审提交**：
-   ```powershell
+   ```bash
    python -m src.s3_ensemble_calibration --config configs/<comp_slug>.yaml
    python -m src.s4_significance_finalize --config configs/<comp_slug>.yaml
    ```
