@@ -38,10 +38,12 @@ KAL-Starter-V2/
 ## 3. 开新赛标准五步快速上手（Quickstart SOP）
 
 1. **一键初始化新赛项目**：
-   ```powershell
-   python new_competition.py --dir F:\code\<comp_slug> --slug <comp_slug> --name "<Competition Name>" --id-col id --target-col target
+   ```bash
+   python new_competition.py --dir /path/to/workspace/<comp_slug> --slug <comp_slug> --name "<Competition Name>" --id-col id --target-col target
    ```
-2. **修改配置文件**：编辑 `F:\code\<comp_slug>\configs\<comp_slug>.yaml`，填写数据路径、Metric、`id_column` / `target_column`、CV 策略，并将 `paths.cache_dir` 指向独立缓存目录（如 `F:\dshcache\<comp_slug>`）。
+2. **环境与配置文件准备**：
+   - 如需使用 Kaggle CLI 下载数据，可复制 `.env.example` 为 `.env` 并填入个人凭据（切勿提交真实 `.env` 或 `kaggle.json`）。
+   - 编辑 `/path/to/workspace/<comp_slug>/configs/<comp_slug>.yaml`，填写数据路径、Metric、`id_column` / `target_column`、CV 策略，并将 `paths.cache_dir` 指向独立缓存目录（如 `/path/to/cache/<comp_slug>`）。
 3. **运行 S0 冻结协议与基线锚点**：
    ```powershell
    python -m src.s0_baseline --config configs/<comp_slug>.yaml
@@ -80,6 +82,6 @@ KAL-Starter-V2/
 
 ## 5. 工程与多 Agent 协作纪律
 
-- **目录隔离规范**：中间产物、缓存 OOF、测试日志统一写入 `F:\dshcache\<comp_slug>\`，备份统一写入 `F:\dshbackup\`；项目主目录仅保留干净代码与定稿报告。
+- **目录隔离规范**：中间产物、缓存 OOF、测试日志统一写入独立缓存目录（如 `/path/to/cache/<comp_slug>/`），备份统一写入独立备份目录；项目主目录仅保留干净代码与定稿报告。
 - **零付费云端 API 禁令**：全流程仅使用本地 Python 环境与本地 CPU/GPU，严禁调用外部付费云端 API（0 CU / 0 次调用）。
 - **新赛启动握手三要素**：启动新赛前需明确（1）比赛 Slug 与主指标、（2）数据字段与防泄露切折依据、（3）执行层与缓存/项目路径。

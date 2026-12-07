@@ -7,7 +7,13 @@ __pycache__/
 *.png
 *.pkl
 *.joblib
+*.pt
+*.bin
+*.h5
+*.onnx
+*.safetensors
 .env
+kaggle.json
 *.key
 *.pem
 .venv/
